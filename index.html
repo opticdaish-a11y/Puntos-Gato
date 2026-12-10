@@ -62,24 +62,6 @@ table.adm td:first-child{font-weight:600}
 .pct-ok{color:var(--ok);font-weight:700}
 .pct-mid{color:var(--brass);font-weight:700}
 .pct-low{color:var(--rub);font-weight:700}
-.tabs{display:flex;gap:8px}
-.tab{font:700 15px var(--display);padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-.tab[aria-selected="true"]{background:var(--brass-soft);border-color:var(--brass);color:var(--brass)}
-#prod-sec{display:flex;flex-direction:column;gap:20px}
-#prod-sec[hidden]{display:none}
-.pbus{width:100%;font:16px var(--body);padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-.pnota{font-size:14px;color:var(--muted);margin:8px 0 0}
-.pnom{font:800 20px var(--display);margin:12px 0 0}
-.mnums.pk{margin-top:14px}
-.scroll2{max-height:28rem;overflow:auto}
-.pbars{display:flex;align-items:flex-end;gap:2px;height:120px;margin:12px 0;border-bottom:1px solid var(--line)}
-.pbars i{flex:1;min-width:2px;background:var(--brass);border-radius:2px 2px 0 0;opacity:.85}
-.pbars i.top{background:var(--ok);opacity:1}
-table.adm tr.top td{background:color-mix(in srgb,var(--ok) 12%,transparent);font-weight:600}
-table.adm tr.on td{background:var(--bg)}
-.tagok{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;font-size:11px;color:var(--ok);border:1px solid var(--ok)}
-.vchico{display:block;font-size:11px;color:var(--muted);font-weight:400}
-.pdet td{background:var(--bg)}
 .quien{font:800 20px var(--display);margin:12px 0 0;color:var(--brass)}
 .aviso p{margin:0;color:var(--muted)}
 .lg{display:flex;gap:8px;margin-top:4px}
@@ -176,51 +158,6 @@ footer{font-size:13px;color:var(--muted);text-align:center}
     </div>
   </section>
 
-  <div class="tabs" id="adm-tabs" hidden>
-    <button class="tab" data-tab="vend" aria-selected="true">Vendedores</button>
-    <button class="tab" data-tab="prod" aria-selected="false">Productos</button>
-  </div>
-
-  <section id="prod-sec" hidden>
-    <div class="card">
-      <h2>Productos</h2>
-      <input class="pbus" id="p-bus" list="p-lista" placeholder="Escribe el código o el nombre del producto" aria-label="Buscar producto">
-      <datalist id="p-lista"></datalist>
-      <p class="pnota" id="p-cargando">Cargando productos…</p>
-    </div>
-    <div class="card" id="p-top">
-      <h2>Más vendidos desde 2024</h2>
-      <div class="tbl scroll2"><table class="adm"><thead><tr><th>Código</th><th>Producto</th><th class="n">Unid.</th><th class="n">C$</th><th class="n">Última</th></tr></thead><tbody id="p-top-body"></tbody></table></div>
-    </div>
-    <div id="p-det" hidden>
-      <div class="card">
-        <button class="volver" id="p-volver">← Todos los productos</button>
-        <p class="pnom" id="p-nom"></p>
-        <p class="pnota" id="p-cod"></p>
-        <div class="mnums pk">
-          <div><span>Unidades</span><b id="p-cant"></b></div>
-          <div><span>Ventas</span><b id="p-total"></b></div>
-          <div><span>Clientes</span><b id="p-cli"></b></div>
-          <div><span>Mes de mayor venta</span><b id="p-mejor"></b></div>
-        </div>
-      </div>
-      <div class="card">
-        <h2>Meses facturados</h2>
-        <p class="pnota" id="p-mejor-txt"></p>
-        <div class="pbars" id="p-bars"></div>
-        <div class="tbl"><table class="adm"><thead><tr><th>Mes</th><th class="n">Unid.</th><th class="n">C$</th><th class="n">Clientes</th></tr></thead><tbody id="p-meses"></tbody></table></div>
-      </div>
-      <div class="card">
-        <h2>Clientes que lo compran</h2>
-        <div class="tbl scroll2"><table class="adm"><thead><tr><th>Cliente</th><th class="n">Unid.</th><th class="n">C$</th><th class="n">Última</th></tr></thead><tbody id="p-clis"></tbody></table></div>
-      </div>
-      <div class="card">
-        <h2>Por vendedor</h2>
-        <div class="tbl"><table class="adm"><thead><tr><th>Vendedor</th><th class="n">Unid.</th><th class="n">C$</th><th class="n">Clientes</th></tr></thead><tbody id="p-vends"></tbody></table></div>
-      </div>
-    </div>
-  </section>
-
   <section class="card" id="admin" hidden>
     <h2>Vendedores</h2>
     <div class="tbl"><table class="adm"><thead><tr><th>Vendedor</th><th class="n">Ventas US$</th><th class="n">Meta</th><th class="n">%</th><th class="n">Puntos</th><th class="n">Clientes</th></tr></thead><tbody id="adm-body"></tbody></table></div>
@@ -313,10 +250,6 @@ function init() {
   drawGlobal();
   window.addEventListener('hashchange', () => { abrirEnlace(); });
   $('volver').addEventListener('click', () => { V = null; render(); window.scrollTo(0, 0); });
-  document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => { tabA = b.dataset.tab; render(); }));
-  $('p-bus').addEventListener('change', elegirProd);
-  $('p-bus').addEventListener('keydown', (e) => { if (e.key === 'Enter') elegirProd(); });
-  $('p-volver').addEventListener('click', () => { pSel = null; pMes = null; drawProd(); });
   D.reglas.forEach((r) => { const tr = el('tr'); const td = el('td'); td.append(dot(r.cat), CAT[r.cat]?.n || r.cat); tr.append(td, el('td', '', r.lineas), el('td', 'n', r.pts)); $('reglas').append(tr); });
   [...D.premios].sort((a, b) => a.pts - b.pts).forEach((p) => { const tr = el('tr'); const td = el('td'); td.append(dot(p.cat), p.premio); tr.append(td, el('td', 'n', fmt.format(p.pts))); $('premios').append(tr); });
   abrirEnlace();
@@ -326,74 +259,7 @@ function dot(cat) { const d = el('span', 'dot'); d.style.background = CAT[cat]?.
 
 let V = null;
 const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-let A = null, ADMK = null, P = null, pSel = null, pMes = null, tabA = 'vend';
-const MES3 = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const mlab = (m) => MES3[m % 12] + ' ' + Math.floor(m / 12);
-async function cargarProductos() {
-  if (P || !ADMK) return;
-  try {
-    const r = await fetch('productos.json?v=' + Date.now(), {cache: 'no-store'});
-    const e = (await r.json()).e;
-    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(ADMK), 'PBKDF2', false, ['deriveKey']);
-    const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: b64(e.salt), iterations: e.iter, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
-    const x = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(e.iv)}, key, b64(e.ct))));
-    const res = x.productos.map((p, i) => ({i, cod: p[0], nom: p[1], cat: p[2], lin: p[3], cant: 0, total: 0, ult: 0, cl: new Set()}));
-    x.filas.forEach(([pi, m, ci, u, t]) => { const p = res[pi]; p.cant += u; p.total += t; p.cl.add(ci); if (m > p.ult) p.ult = m; });
-    P = {x, res: res.sort((a, b) => b.total - a.total)};
-    $('p-cargando').hidden = true;
-    $('p-lista').replaceChildren(...P.res.map((p) => { const o = document.createElement('option'); o.value = (p.cod ? p.cod + ' — ' : '') + p.nom; return o; }));
-    const tb = $('p-top-body'); tb.replaceChildren();
-    P.res.forEach((p) => { const tr = el('tr'); tr.append(el('td', '', p.cod || '—'), el('td', '', p.nom), el('td', 'n', fmt.format(Math.round(p.cant))), el('td', 'n', fmt.format(p.total)), el('td', 'n', mlab(p.ult))); tr.addEventListener('click', () => { pSel = p.i; pMes = null; drawProd(); window.scrollTo(0, 0); }); tb.append(tr); });
-  } catch (e) { $('p-cargando').textContent = 'No se pudieron cargar los productos. Recarga la página.'; }
-}
-function elegirProd() {
-  if (!P) return;
-  const v = $('p-bus').value.trim().toUpperCase(); if (!v) return;
-  const nom = v.includes(' — ') ? v.split(' — ').slice(1).join(' — ') : v;
-  const m = P.res.find((p) => p.nom === nom) || P.res.find((p) => p.cod && p.cod.toUpperCase() === v) || P.res.find((p) => (p.cod + ' ' + p.nom).toUpperCase().includes(v));
-  if (m) { pSel = m.i; pMes = null; $('p-bus').value = ''; $('p-bus').blur(); drawProd(); }
-}
-function drawProd() {
-  $('p-top').hidden = pSel != null; $('p-det').hidden = pSel == null;
-  if (pSel == null || !P) return;
-  const p = P.res.find((r) => r.i === pSel), X = P.x;
-  const filas = X.filas.filter((f) => f[0] === pSel);
-  $('p-nom').textContent = p.nom;
-  $('p-cod').textContent = (p.cod ? 'Código ' + p.cod : 'Sin código en el inventario actual') + (p.cat ? ' · ' + p.cat : '') + (p.lin ? ' · ' + p.lin : '');
-  $('p-cant').textContent = fmt.format(Math.round(p.cant)); $('p-total').textContent = cs(p.total); $('p-cli').textContent = fmt.format(p.cl.size);
-  const bym = {}; filas.forEach(([, m, ci, u, t]) => { const o = bym[m] || (bym[m] = {m, u: 0, t: 0, cl: new Set()}); o.u += u; o.t += t; o.cl.add(ci); });
-  const meses = Object.values(bym).filter((o) => o.t > 0 || o.u > 0).sort((a, b) => b.m - a.m);
-  const mejor = meses.reduce((b, o) => (!b || o.t > b.t ? o : b), null);
-  $('p-mejor').textContent = mejor ? mlab(mejor.m) : '—';
-  $('p-mejor-txt').textContent = mejor ? 'El mes que más se vendió fue ' + mlab(mejor.m) + ', con ' + cs(mejor.t) + ' en ' + fmt.format(Math.round(mejor.u)) + ' unidades. Toca un mes para ver los clientes.' : '';
-  const maxM = Math.max(...X.filas.map((f) => f[1])), minM = 2024 * 12;
-  const bars = $('p-bars'); bars.replaceChildren();
-  const maxT = mejor ? mejor.t : 1;
-  for (let m = minM; m <= maxM; m++) { const b = el('i'); const o = bym[m]; b.style.height = (o ? Math.max(2, o.t / maxT * 100) : 0) + '%'; if (mejor && m === mejor.m) b.className = 'top'; b.title = mlab(m) + (o ? ': ' + cs(o.t) : ''); bars.append(b); }
-  const tb = $('p-meses'); tb.replaceChildren();
-  meses.forEach((o) => {
-    const tr = el('tr', (o === mejor ? 'top' : '') + (o.m === pMes ? ' on' : ''));
-    const c = el('td', '', mlab(o.m)); if (o === mejor) c.append(el('span', 'tagok', 'mayor venta'));
-    tr.append(c, el('td', 'n', fmt.format(Math.round(o.u))), el('td', 'n', fmt.format(o.t)), el('td', 'n', o.cl.size));
-    tr.style.cursor = 'pointer';
-    tr.addEventListener('click', () => { pMes = pMes === o.m ? null : o.m; drawProd(); });
-    tb.append(tr);
-    if (o.m === pMes) {
-      const porC = {}; filas.filter((f) => f[1] === o.m).forEach(([, , ci, u, t]) => { const q = porC[ci] || (porC[ci] = {ci, u: 0, t: 0}); q.u += u; q.t += t; });
-      Object.values(porC).sort((a, b) => b.t - a.t).forEach((q) => {
-        const r2 = el('tr', 'pdet'); const nc = el('td', ''); nc.append(X.clientes[q.ci][0], el('span', 'vchico', X.clientes[q.ci][1]));
-        r2.append(nc, el('td', 'n', fmt.format(Math.round(q.u))), el('td', 'n', fmt.format(q.t)), el('td', 'n', ''));
-        tb.append(r2);
-      });
-    }
-  });
-  const porCli = {}; filas.forEach(([, m, ci, u, t]) => { const q = porCli[ci] || (porCli[ci] = {ci, u: 0, t: 0, ult: 0}); q.u += u; q.t += t; if (m > q.ult) q.ult = m; });
-  const tc = $('p-clis'); tc.replaceChildren();
-  Object.values(porCli).sort((a, b) => b.t - a.t).forEach((q) => { const tr = el('tr'); const nc = el('td', ''); nc.append(X.clientes[q.ci][0], el('span', 'vchico', X.clientes[q.ci][1])); tr.append(nc, el('td', 'n', fmt.format(Math.round(q.u))), el('td', 'n', fmt.format(q.t)), el('td', 'n', mlab(q.ult))); tc.append(tr); });
-  const porV = {}; filas.forEach(([, , ci, u, t]) => { const v = X.clientes[ci][1]; const q = porV[v] || (porV[v] = {v, u: 0, t: 0, cl: new Set()}); q.u += u; q.t += t; q.cl.add(ci); });
-  const tv = $('p-vends'); tv.replaceChildren();
-  Object.values(porV).sort((a, b) => b.t - a.t).forEach((q) => { const tr = el('tr'); tr.append(el('td', '', q.v), el('td', 'n', fmt.format(Math.round(q.u))), el('td', 'n', fmt.format(q.t)), el('td', 'n', q.cl.size)); tv.append(tr); });
-}
+let A = null;
 async function abrir(id, clave) {
   const meta = id === (D.admin && D.admin.id) ? D.admin : D.vendedores.find((x) => x.id === id);
   if (!meta) throw new Error('id');
@@ -411,7 +277,7 @@ async function abrirEnlace() {
   $('av-t').textContent = 'Abriendo tus datos…'; $('av-p').textContent = '';
   try {
     const r = await abrir(id, clave);
-    if (D.admin && id === D.admin.id) { A = r; V = null; ADMK = clave; } else { V = r; A = null; }
+    if (D.admin && id === D.admin.id) { A = r; V = null; } else { V = r; A = null; }
     try { localStorage.setItem('pg-enlace', tok); } catch (e) {}
     if (!guardado && location.hash) history.replaceState(null, '', location.pathname);
   } catch (e) {
@@ -452,12 +318,7 @@ function drawAdmin() {
 
 function render() {
   const v = V;
-  $('adm-tabs').hidden = !(A && !v);
-  document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tabA));
-  $('admin').hidden = !(A && !v && tabA === 'vend');
-  $('prod-sec').hidden = !(A && !v && tabA === 'prod');
-  $('sec-global').hidden = !!(A && !v && tabA === 'prod') || !D.meta_global_usd;
-  if (A && !v && tabA === 'prod') { cargarProductos().then(drawProd); }
+  $('admin').hidden = !(A && !v);
   $('volver').hidden = !(A && v);
   if (A && !v) drawAdmin();
   $('aviso').hidden = !!v || !!A;
