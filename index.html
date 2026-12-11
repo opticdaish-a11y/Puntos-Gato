@@ -49,6 +49,13 @@ h2{font:700 19px/1.2 var(--display);margin:0 0 12px}
 .mbar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:4px 0 14px}
 .mbar i{display:block;height:100%;background:var(--brass);border-radius:6px}
 .mbar i.ok{background:var(--ok)}
+.mesbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mesbar label{font:700 13px var(--display);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.mesbar select{font:600 16px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+.mesbar select:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.pmes{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.pmes span{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pmes b{color:var(--ink);font-weight:600}
 .mnums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media (min-width:640px){.mnums{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .mnums span{display:block;font-size:13px;color:var(--muted)}
@@ -62,6 +69,24 @@ table.adm td:first-child{font-weight:600}
 .pct-ok{color:var(--ok);font-weight:700}
 .pct-mid{color:var(--brass);font-weight:700}
 .pct-low{color:var(--rub);font-weight:700}
+.tabs{display:flex;gap:8px}
+.tab{font:700 15px var(--display);padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--brass-soft);border-color:var(--brass);color:var(--brass)}
+#prod-sec{display:flex;flex-direction:column;gap:20px}
+#prod-sec[hidden]{display:none}
+.pbus{width:100%;font:16px var(--body);padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.pnota{font-size:14px;color:var(--muted);margin:8px 0 0}
+.pnom{font:800 20px var(--display);margin:12px 0 0}
+.mnums.pk{margin-top:14px}
+.scroll2{max-height:28rem;overflow:auto}
+.pbars{display:flex;align-items:flex-end;gap:2px;height:120px;margin:12px 0;border-bottom:1px solid var(--line)}
+.pbars i{flex:1;min-width:2px;background:var(--brass);border-radius:2px 2px 0 0;opacity:.85}
+.pbars i.top{background:var(--ok);opacity:1}
+table.adm tr.top td{background:color-mix(in srgb,var(--ok) 12%,transparent);font-weight:600}
+table.adm tr.on td{background:var(--bg)}
+.tagok{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;font-size:11px;color:var(--ok);border:1px solid var(--ok)}
+.vchico{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.pdet td{background:var(--bg)}
 .quien{font:800 20px var(--display);margin:12px 0 0;color:var(--brass)}
 .aviso p{margin:0;color:var(--muted)}
 .lg{display:flex;gap:8px;margin-top:4px}
@@ -145,9 +170,14 @@ footer{font-size:13px;color:var(--muted);text-align:center}
     <p class="quien" id="quien" hidden></p>
   </header>
 
+  <div class="mesbar" id="mesbar" hidden>
+    <label for="sel-mes">Ventas de</label>
+    <select id="sel-mes"></select>
+  </div>
+
   <section class="card meta" id="sec-global">
     <div class="mhead">
-      <div><h2>Meta global del mes</h2></div>
+      <div><h2 id="g-tit">Meta global del mes</h2></div>
       <b class="mpct" id="g-pct">—</b>
     </div>
     <div class="mbar"><i id="g-bar"></i></div>
@@ -155,6 +185,51 @@ footer{font-size:13px;color:var(--muted);text-align:center}
       <div><span>Vendido</span><b id="g-venta">—</b></div>
       <div><span>Meta</span><b id="g-meta">—</b></div>
       <div><span id="g-falta-l">Falta</span><b id="g-falta">—</b></div>
+    </div>
+  </section>
+
+  <div class="tabs" id="adm-tabs" hidden>
+    <button class="tab" data-tab="vend" aria-selected="true">Vendedores</button>
+    <button class="tab" data-tab="prod" aria-selected="false">Productos</button>
+  </div>
+
+  <section id="prod-sec" hidden>
+    <div class="card">
+      <h2>Productos</h2>
+      <input class="pbus" id="p-bus" list="p-lista" placeholder="Escribe el código o el nombre del producto" aria-label="Buscar producto">
+      <datalist id="p-lista"></datalist>
+      <p class="pnota" id="p-cargando">Cargando productos…</p>
+    </div>
+    <div class="card" id="p-top">
+      <h2>Más vendidos desde 2024</h2>
+      <div class="tbl scroll2"><table class="adm"><thead><tr><th>Código</th><th>Producto</th><th class="n">Unid.</th><th class="n">C$</th><th class="n">Última</th></tr></thead><tbody id="p-top-body"></tbody></table></div>
+    </div>
+    <div id="p-det" hidden>
+      <div class="card">
+        <button class="volver" id="p-volver">← Todos los productos</button>
+        <p class="pnom" id="p-nom"></p>
+        <p class="pnota" id="p-cod"></p>
+        <div class="mnums pk">
+          <div><span>Unidades</span><b id="p-cant"></b></div>
+          <div><span>Ventas</span><b id="p-total"></b></div>
+          <div><span>Clientes</span><b id="p-cli"></b></div>
+          <div><span>Mes de mayor venta</span><b id="p-mejor"></b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Meses facturados</h2>
+        <p class="pnota" id="p-mejor-txt"></p>
+        <div class="pbars" id="p-bars"></div>
+        <div class="tbl"><table class="adm"><thead><tr><th>Mes</th><th class="n">Unid.</th><th class="n">C$</th><th class="n">Clientes</th></tr></thead><tbody id="p-meses"></tbody></table></div>
+      </div>
+      <div class="card">
+        <h2>Clientes que lo compran</h2>
+        <div class="tbl scroll2"><table class="adm"><thead><tr><th>Cliente</th><th class="n">Unid.</th><th class="n">C$</th><th class="n">Última</th></tr></thead><tbody id="p-clis"></tbody></table></div>
+      </div>
+      <div class="card">
+        <h2>Por vendedor</h2>
+        <div class="tbl"><table class="adm"><thead><tr><th>Vendedor</th><th class="n">Unid.</th><th class="n">C$</th><th class="n">Clientes</th></tr></thead><tbody id="p-vends"></tbody></table></div>
+      </div>
     </div>
   </section>
 
@@ -170,7 +245,7 @@ footer{font-size:13px;color:var(--muted);text-align:center}
 
   <div id="vista" hidden>
     <section class="kpis" aria-label="Resumen">
-      <div class="kpi main"><span>Puntos de tus clientes</span><b id="k-pts">—</b></div>
+      <div class="kpi main"><span>Puntos de tus clientes (acumulados)</span><b id="k-pts">—</b></div>
       <div class="kpi"><span>Compraron Gato</span><b id="k-comp">—</b></div>
       <div class="kpi"><span>Clientes activos (<span id="k-meses">3</span> meses)</span><b id="k-cart">—</b></div>
       <div class="kpi"><span>Ventas Gato</span><b id="k-ven">—</b></div>
@@ -179,7 +254,7 @@ footer{font-size:13px;color:var(--muted);text-align:center}
 
   <section class="card meta" id="sec-meta" hidden>
     <div class="mhead">
-      <div><h2>Tu meta del mes</h2></div>
+      <div><h2 id="m-tit">Tu meta del mes</h2></div>
       <b class="mpct" id="m-pct">—</b>
     </div>
     <div class="mbar"><i id="m-bar"></i></div>
@@ -193,6 +268,7 @@ footer{font-size:13px;color:var(--muted);text-align:center}
 
   <section class="card" id="sec-clientes" hidden>
     <h2>Tus clientes en el plan</h2>
+    <p class="sub" id="cli-nota"></p>
         <div class="list" id="clientes"></div>
   </section>
 
@@ -227,7 +303,10 @@ const cs = (x) => 'C$ ' + new Intl.NumberFormat('es-NI', {notation: x >= 100000 
 const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-let D = null, showAll = false;
+let D = null, showAll = false, MS = null;
+const mesSel = () => (D.meses_plan || []).find((m) => m.k === MS) || null;
+const vMes = (o) => { const x = (o.por_mes || []).find((p) => p.k === MS); return x || o; };
+const mesCorto = (k) => { const [y, m] = k.split('-').map(Number); return ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][m - 1] + ' ' + y; };
 
 fetch('data.json?v=' + Date.now(), {cache: 'no-store'})
   .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -247,9 +326,22 @@ function init() {
   if (D.tc) ($('tc') || {}).textContent = D.tc;
   if (D.meses) $('k-meses').textContent = D.meses;
   $('pie').textContent = 'Actualizado: ' + D.generado;
+  const MP = D.meses_plan || [];
+  if (MP.length) {
+    MS = MP[MP.length - 1].k;
+    const sel = $('sel-mes');
+    sel.replaceChildren(...[...MP].reverse().map((m) => { const o = document.createElement('option'); o.value = m.k; o.textContent = m.nombre; return o; }));
+    sel.value = MS;
+    sel.addEventListener('change', () => { MS = sel.value; drawGlobal(); render(); });
+    $('mesbar').hidden = MP.length < 2;
+  }
   drawGlobal();
   window.addEventListener('hashchange', () => { abrirEnlace(); });
   $('volver').addEventListener('click', () => { V = null; render(); window.scrollTo(0, 0); });
+  document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => { tabA = b.dataset.tab; render(); }));
+  $('p-bus').addEventListener('change', elegirProd);
+  $('p-bus').addEventListener('keydown', (e) => { if (e.key === 'Enter') elegirProd(); });
+  $('p-volver').addEventListener('click', () => { pSel = null; pMes = null; drawProd(); });
   D.reglas.forEach((r) => { const tr = el('tr'); const td = el('td'); td.append(dot(r.cat), CAT[r.cat]?.n || r.cat); tr.append(td, el('td', '', r.lineas), el('td', 'n', r.pts)); $('reglas').append(tr); });
   [...D.premios].sort((a, b) => a.pts - b.pts).forEach((p) => { const tr = el('tr'); const td = el('td'); td.append(dot(p.cat), p.premio); tr.append(td, el('td', 'n', fmt.format(p.pts))); $('premios').append(tr); });
   abrirEnlace();
@@ -259,7 +351,74 @@ function dot(cat) { const d = el('span', 'dot'); d.style.background = CAT[cat]?.
 
 let V = null;
 const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-let A = null;
+let A = null, ADMK = null, P = null, pSel = null, pMes = null, tabA = 'vend';
+const MES3 = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const mlab = (m) => MES3[m % 12] + ' ' + Math.floor(m / 12);
+async function cargarProductos() {
+  if (P || !ADMK) return;
+  try {
+    const r = await fetch('productos.json?v=' + Date.now(), {cache: 'no-store'});
+    const e = (await r.json()).e;
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(ADMK), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: b64(e.salt), iterations: e.iter, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+    const x = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(e.iv)}, key, b64(e.ct))));
+    const res = x.productos.map((p, i) => ({i, cod: p[0], nom: p[1], cat: p[2], lin: p[3], cant: 0, total: 0, ult: 0, cl: new Set()}));
+    x.filas.forEach(([pi, m, ci, u, t]) => { const p = res[pi]; p.cant += u; p.total += t; p.cl.add(ci); if (m > p.ult) p.ult = m; });
+    P = {x, res: res.sort((a, b) => b.total - a.total)};
+    $('p-cargando').hidden = true;
+    $('p-lista').replaceChildren(...P.res.map((p) => { const o = document.createElement('option'); o.value = (p.cod ? p.cod + ' — ' : '') + p.nom; return o; }));
+    const tb = $('p-top-body'); tb.replaceChildren();
+    P.res.forEach((p) => { const tr = el('tr'); tr.append(el('td', '', p.cod || '—'), el('td', '', p.nom), el('td', 'n', fmt.format(Math.round(p.cant))), el('td', 'n', fmt.format(p.total)), el('td', 'n', mlab(p.ult))); tr.addEventListener('click', () => { pSel = p.i; pMes = null; drawProd(); window.scrollTo(0, 0); }); tb.append(tr); });
+  } catch (e) { $('p-cargando').textContent = 'No se pudieron cargar los productos. Recarga la página.'; }
+}
+function elegirProd() {
+  if (!P) return;
+  const v = $('p-bus').value.trim().toUpperCase(); if (!v) return;
+  const nom = v.includes(' — ') ? v.split(' — ').slice(1).join(' — ') : v;
+  const m = P.res.find((p) => p.nom === nom) || P.res.find((p) => p.cod && p.cod.toUpperCase() === v) || P.res.find((p) => (p.cod + ' ' + p.nom).toUpperCase().includes(v));
+  if (m) { pSel = m.i; pMes = null; $('p-bus').value = ''; $('p-bus').blur(); drawProd(); }
+}
+function drawProd() {
+  $('p-top').hidden = pSel != null; $('p-det').hidden = pSel == null;
+  if (pSel == null || !P) return;
+  const p = P.res.find((r) => r.i === pSel), X = P.x;
+  const filas = X.filas.filter((f) => f[0] === pSel);
+  $('p-nom').textContent = p.nom;
+  $('p-cod').textContent = (p.cod ? 'Código ' + p.cod : 'Sin código en el inventario actual') + (p.cat ? ' · ' + p.cat : '') + (p.lin ? ' · ' + p.lin : '');
+  $('p-cant').textContent = fmt.format(Math.round(p.cant)); $('p-total').textContent = cs(p.total); $('p-cli').textContent = fmt.format(p.cl.size);
+  const bym = {}; filas.forEach(([, m, ci, u, t]) => { const o = bym[m] || (bym[m] = {m, u: 0, t: 0, cl: new Set()}); o.u += u; o.t += t; o.cl.add(ci); });
+  const meses = Object.values(bym).filter((o) => o.t > 0 || o.u > 0).sort((a, b) => b.m - a.m);
+  const mejor = meses.reduce((b, o) => (!b || o.t > b.t ? o : b), null);
+  $('p-mejor').textContent = mejor ? mlab(mejor.m) : '—';
+  $('p-mejor-txt').textContent = mejor ? 'El mes que más se vendió fue ' + mlab(mejor.m) + ', con ' + cs(mejor.t) + ' en ' + fmt.format(Math.round(mejor.u)) + ' unidades. Toca un mes para ver los clientes.' : '';
+  const maxM = Math.max(...X.filas.map((f) => f[1])), minM = 2024 * 12;
+  const bars = $('p-bars'); bars.replaceChildren();
+  const maxT = mejor ? mejor.t : 1;
+  for (let m = minM; m <= maxM; m++) { const b = el('i'); const o = bym[m]; b.style.height = (o ? Math.max(2, o.t / maxT * 100) : 0) + '%'; if (mejor && m === mejor.m) b.className = 'top'; b.title = mlab(m) + (o ? ': ' + cs(o.t) : ''); bars.append(b); }
+  const tb = $('p-meses'); tb.replaceChildren();
+  meses.forEach((o) => {
+    const tr = el('tr', (o === mejor ? 'top' : '') + (o.m === pMes ? ' on' : ''));
+    const c = el('td', '', mlab(o.m)); if (o === mejor) c.append(el('span', 'tagok', 'mayor venta'));
+    tr.append(c, el('td', 'n', fmt.format(Math.round(o.u))), el('td', 'n', fmt.format(o.t)), el('td', 'n', o.cl.size));
+    tr.style.cursor = 'pointer';
+    tr.addEventListener('click', () => { pMes = pMes === o.m ? null : o.m; drawProd(); });
+    tb.append(tr);
+    if (o.m === pMes) {
+      const porC = {}; filas.filter((f) => f[1] === o.m).forEach(([, , ci, u, t]) => { const q = porC[ci] || (porC[ci] = {ci, u: 0, t: 0}); q.u += u; q.t += t; });
+      Object.values(porC).sort((a, b) => b.t - a.t).forEach((q) => {
+        const r2 = el('tr', 'pdet'); const nc = el('td', ''); nc.append(X.clientes[q.ci][0], el('span', 'vchico', X.clientes[q.ci][1]));
+        r2.append(nc, el('td', 'n', fmt.format(Math.round(q.u))), el('td', 'n', fmt.format(q.t)), el('td', 'n', ''));
+        tb.append(r2);
+      });
+    }
+  });
+  const porCli = {}; filas.forEach(([, m, ci, u, t]) => { const q = porCli[ci] || (porCli[ci] = {ci, u: 0, t: 0, ult: 0}); q.u += u; q.t += t; if (m > q.ult) q.ult = m; });
+  const tc = $('p-clis'); tc.replaceChildren();
+  Object.values(porCli).sort((a, b) => b.t - a.t).forEach((q) => { const tr = el('tr'); const nc = el('td', ''); nc.append(X.clientes[q.ci][0], el('span', 'vchico', X.clientes[q.ci][1])); tr.append(nc, el('td', 'n', fmt.format(Math.round(q.u))), el('td', 'n', fmt.format(q.t)), el('td', 'n', mlab(q.ult))); tc.append(tr); });
+  const porV = {}; filas.forEach(([, , ci, u, t]) => { const v = X.clientes[ci][1]; const q = porV[v] || (porV[v] = {v, u: 0, t: 0, cl: new Set()}); q.u += u; q.t += t; q.cl.add(ci); });
+  const tv = $('p-vends'); tv.replaceChildren();
+  Object.values(porV).sort((a, b) => b.t - a.t).forEach((q) => { const tr = el('tr'); tr.append(el('td', '', q.v), el('td', 'n', fmt.format(Math.round(q.u))), el('td', 'n', fmt.format(q.t)), el('td', 'n', q.cl.size)); tv.append(tr); });
+}
 async function abrir(id, clave) {
   const meta = id === (D.admin && D.admin.id) ? D.admin : D.vendedores.find((x) => x.id === id);
   if (!meta) throw new Error('id');
@@ -277,7 +436,7 @@ async function abrirEnlace() {
   $('av-t').textContent = 'Abriendo tus datos…'; $('av-p').textContent = '';
   try {
     const r = await abrir(id, clave);
-    if (D.admin && id === D.admin.id) { A = r; V = null; } else { V = r; A = null; }
+    if (D.admin && id === D.admin.id) { A = r; V = null; ADMK = clave; } else { V = r; A = null; }
     try { localStorage.setItem('pg-enlace', tok); } catch (e) {}
     if (!guardado && location.hash) history.replaceState(null, '', location.pathname);
   } catch (e) {
@@ -289,9 +448,12 @@ async function abrirEnlace() {
   render();
 }
 function drawGlobal() {
-  const m = D.meta_global_usd, vta = D.venta_global_usd || 0;
+  const ms = mesSel();
+  const m = ms ? ms.meta_global_usd : D.meta_global_usd, vta = (ms ? ms.venta_global_usd : D.venta_global_usd) || 0;
+  $('g-tit').textContent = ms ? 'Meta global · ' + ms.nombre : 'Meta global del mes';
   $('g-venta').textContent = usd(vta);
-  if (D.periodo_mes) ($('g-nota') || {}).textContent = 'Ventas Gato de todo el equipo del ' + D.periodo_mes + ', en dólares.';
+  const per = ms ? ms.periodo : D.periodo_mes;
+  if (per) ($('g-nota') || {}).textContent = 'Ventas Gato de todo el equipo del ' + per + ', en dólares.';
   if (!m) { $('sec-global').hidden = true; return; }
   const p = vta / m;
   $('g-pct').textContent = Math.round(p * 100) + '%'; $('g-pct').classList.toggle('ok', p >= 1);
@@ -303,10 +465,10 @@ function drawGlobal() {
 
 function drawAdmin() {
   const tb = $('adm-body'); tb.replaceChildren();
-  const rows = [...A.vendedores].sort((a, b) => ((b.meta_usd ? b.venta_usd / b.meta_usd : -1) - (a.meta_usd ? a.venta_usd / a.meta_usd : -1)));
-  rows.forEach((r) => {
-    const tr = el('tr'); const p = r.meta_usd ? r.venta_usd / r.meta_usd : null;
-    tr.append(el('td', '', r.nombre), el('td', 'n', fmt.format(Math.round(r.venta_usd))), el('td', 'n', r.meta_usd ? fmt.format(r.meta_usd) : '—'),
+  const rows = A.vendedores.map((r) => ({r, x: vMes(r)})).sort((a, b) => ((b.x.meta_usd ? b.x.venta_usd / b.x.meta_usd : -1) - (a.x.meta_usd ? a.x.venta_usd / a.x.meta_usd : -1)));
+  rows.forEach(({r, x}) => {
+    const tr = el('tr'); const p = x.meta_usd ? x.venta_usd / x.meta_usd : null;
+    tr.append(el('td', '', r.nombre), el('td', 'n', fmt.format(Math.round(x.venta_usd))), el('td', 'n', x.meta_usd ? fmt.format(x.meta_usd) : '—'),
       el('td', 'n ' + (p == null ? '' : p >= 1 ? 'pct-ok' : p >= 0.5 ? 'pct-mid' : 'pct-low'), p == null ? '—' : Math.round(p * 100) + '%'),
       el('td', 'n', fmt.format(r.puntos)), el('td', 'n', fmt.format(r.compraron) + '/' + fmt.format(r.cartera)));
     tr.addEventListener('click', async () => {
@@ -318,7 +480,12 @@ function drawAdmin() {
 
 function render() {
   const v = V;
-  $('admin').hidden = !(A && !v);
+  $('adm-tabs').hidden = !(A && !v);
+  document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tabA));
+  $('admin').hidden = !(A && !v && tabA === 'vend');
+  $('prod-sec').hidden = !(A && !v && tabA === 'prod');
+  $('sec-global').hidden = !!(A && !v && tabA === 'prod') || !D.meta_global_usd;
+  if (A && !v && tabA === 'prod') { cargarProductos().then(drawProd); }
   $('volver').hidden = !(A && v);
   if (A && !v) drawAdmin();
   $('aviso').hidden = !!v || !!A;
@@ -333,8 +500,9 @@ function render() {
   $('k-pts').textContent = fmt.format(pts); $('k-comp').textContent = fmt.format(v.clientes.length);
   $('k-cart').textContent = fmt.format(v.cartera); $('k-ven').textContent = cs(ven);
 
+  ($('cli-nota') || {}).textContent = 'Puntos acumulados del ' + D.periodo + '.';
   const box = $('clientes'); box.replaceChildren();
-  if (!v.clientes.length) box.append(el('p', 'empty', 'Ninguno de tus clientes ha comprado Gato todavía este mes.'));
+  if (!v.clientes.length) box.append(el('p', 'empty', 'Ninguno de tus clientes ha comprado Gato todavía en el plan.'));
   v.clientes.forEach((c) => {
     const card = el('div', 'cli'), b = el('button');
     b.setAttribute('aria-expanded', 'false');
@@ -347,6 +515,9 @@ function render() {
     const det = el('div', 'det');
     const cats = el('div', 'cats');
     ['DIAMANTE', 'ZAFIRO', 'RUBI'].forEach((k) => { const x = el('div', 'cat'); const s = el('span'); s.append(dot(k), CAT[k].n); x.append(s, el('b', '', fmt.format(c.porcat[k]))); cats.append(x); });
+    const pm = el('div', 'pmes');
+    Object.keys(c.pmes || {}).sort().forEach((k) => { const sp = el('span', '', mesCorto(k) + ': '); sp.append(el('b', '', fmt.format(c.pmes[k]) + ' pts')); pm.append(sp); });
+    if (pm.childNodes.length) det.append(pm);
     const tw = el('div', 'tbl'), t = el('table'), th = el('thead'), tb = el('tbody');
     th.innerHTML = '<tr><th>Producto</th><th class="n">Unid.</th><th class="n">Pts</th></tr>';
     c.detalle.forEach((r) => { const tr = el('tr'), td = el('td'); td.append(dot(r.c), r.p); tr.append(td, el('td', 'n', fmt.format(r.u)), el('td', 'n', fmt.format(r.pts))); tb.append(tr); });
@@ -358,7 +529,9 @@ function render() {
 }
 
 const usd = (x) => 'US$ ' + new Intl.NumberFormat('es-NI', {maximumFractionDigits: 0}).format(x);
-function drawMeta(v) {
+function drawMeta(v0) {
+  const ms = mesSel(), v = vMes(v0);
+  $('m-tit').textContent = ms ? 'Tu meta · ' + ms.nombre : 'Tu meta del mes';
   $('m-venta').textContent = usd(v.venta_usd || 0);
   $('m-skus').textContent = fmt.format(v.skus || 0);
   const tiene = v.meta_usd > 0;
@@ -369,7 +542,7 @@ function drawMeta(v) {
     return;
   }
   const p = v.venta_usd / v.meta_usd;
-  ($('m-nota') || {}).textContent = 'Ventas Gato del ' + (D.periodo_mes || D.periodo) + ' en dólares contra tu meta mensual (C$ ' + D.tc + ' por dólar).';
+  ($('m-nota') || {}).textContent = 'Ventas Gato del ' + (ms ? ms.periodo : (D.periodo_mes || D.periodo)) + ' en dólares contra tu meta mensual (C$ ' + D.tc + ' por dólar).';
   $('m-pct').textContent = Math.round(p * 100) + '%';
   $('m-pct').classList.toggle('ok', p >= 1);
   $('m-bar').style.width = Math.min(100, p * 100) + '%';
