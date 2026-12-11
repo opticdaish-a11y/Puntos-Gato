@@ -53,6 +53,26 @@ h2{font:700 19px/1.2 var(--display);margin:0 0 12px}
 .mesbar label{font:700 13px var(--display);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .mesbar select{font:600 16px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
 .mesbar select:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.cfil{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 6px}
+.cfil .pbus{flex:1 1 14rem;margin:0}
+.cfil select{font:600 15px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 10px;max-width:100%}
+.chk{font-size:14px;color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer}
+.clist{display:flex;flex-direction:column}
+.crow{border-bottom:1px solid var(--line)}
+.crow button.ch{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;padding:10px 2px;cursor:pointer}
+.crow button.ch:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.crow .cn{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.crow .cp{font:800 16px var(--display);text-align:right;font-variant-numeric:tabular-nums}
+.crow .cv{font-size:13px;color:var(--muted)}
+.crow .cc{font-size:13px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.crow .ok{color:var(--ok);font-weight:700}
+.crow .cdet{display:none;padding:4px 0 14px}
+.crow.open .cdet{display:block}
+.crow.open{background:transparent}
+.mm td,.mm th{font-variant-numeric:tabular-nums}
+.mm tr.acum td{font-weight:700;border-top:2px solid var(--brass)}
+.mm tbody tr{cursor:pointer}
+.mm tbody tr.on td{background:var(--brass-soft)}
 .pmes{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .pmes span{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted);font-variant-numeric:tabular-nums}
 .pmes b{color:var(--ink);font-weight:600}
@@ -148,11 +168,11 @@ th{font-size:12px;color:var(--muted);font-weight:600}
 .sin .sub2{font:700 13px var(--display);margin:10px 0 4px}
 .sin .sub2:first-child{margin-top:0}
 .sin .rep b{color:var(--ink)}
-.sin .meses{display:flex;flex-direction:column;gap:12px}
-.sin .mesh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;padding:2px 0 6px;border-bottom:2px solid var(--brass)}
-.sin .mesh b{font:700 15px var(--display);text-transform:capitalize}
-.sin .mesh span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
-.sin .mes td{font-size:13px}
+.sin .meses,.crow .meses{display:flex;flex-direction:column;gap:12px}
+.sin .mesh,.crow .mesh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;padding:2px 0 6px;border-bottom:2px solid var(--brass)}
+.sin .mesh b,.crow .mesh b{font:700 15px var(--display);text-transform:capitalize}
+.sin .mesh span,.crow .mesh span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sin .mes td,.crow .mes td{font-size:13px}
 .more{all:unset;cursor:pointer;color:var(--brass);font-weight:600;font-size:14px;margin-top:10px}
 .empty{color:var(--muted);text-align:center;padding:28px 12px}
 .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:12px}
@@ -188,10 +208,27 @@ footer{font-size:13px;color:var(--muted);text-align:center}
     </div>
   </section>
 
+  <section class="card" id="sec-meses" hidden>
+    <h2 id="mm-tit">Mes a mes</h2>
+    <div class="tbl"><table class="adm mm"><thead><tr><th>Mes</th><th class="n">Vendido US$</th><th class="n">Meta US$</th><th class="n">%</th></tr></thead><tbody id="mm-body"></tbody></table></div>
+  </section>
+
   <div class="tabs" id="adm-tabs" hidden>
     <button class="tab" data-tab="vend" aria-selected="true">Vendedores</button>
+    <button class="tab" data-tab="cli" aria-selected="false">Clientes</button>
     <button class="tab" data-tab="prod" aria-selected="false">Productos</button>
   </div>
+
+  <section class="card" id="cli-sec" hidden>
+    <h2>Clientes con puntos</h2>
+    <p class="pnota" id="c-res"></p>
+    <div class="cfil">
+      <input class="pbus" id="c-bus" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente">
+      <select id="c-vend" aria-label="Vendedor"></select>
+      <label class="chk"><input type="checkbox" id="c-prem"> Solo los que ya alcanzan premio</label>
+    </div>
+    <div class="clist" id="c-list"></div>
+  </section>
 
   <section id="prod-sec" hidden>
     <div class="card">
@@ -328,12 +365,14 @@ function init() {
   $('pie').textContent = 'Actualizado: ' + D.generado;
   const MP = D.meses_plan || [];
   if (MP.length) {
-    MS = MP[MP.length - 1].k;
+    const solo = MP.filter((m) => !m.acum), ac = MP.filter((m) => m.acum);
+    MS = solo[solo.length - 1].k;
     const sel = $('sel-mes');
-    sel.replaceChildren(...[...MP].reverse().map((m) => { const o = document.createElement('option'); o.value = m.k; o.textContent = m.nombre; return o; }));
+    sel.replaceChildren(...[...solo].reverse().concat(ac).map((m) => { const o = document.createElement('option'); o.value = m.k; o.textContent = m.nombre; return o; }));
     sel.value = MS;
     sel.addEventListener('change', () => { MS = sel.value; drawGlobal(); render(); });
-    $('mesbar').hidden = MP.length < 2;
+    $('mesbar').hidden = solo.length < 2;
+    window.selMes = (k) => { MS = k; sel.value = k; drawGlobal(); render(); };
   }
   drawGlobal();
   window.addEventListener('hashchange', () => { abrirEnlace(); });
@@ -451,9 +490,10 @@ function drawGlobal() {
   const ms = mesSel();
   const m = ms ? ms.meta_global_usd : D.meta_global_usd, vta = (ms ? ms.venta_global_usd : D.venta_global_usd) || 0;
   $('g-tit').textContent = ms ? 'Meta global · ' + ms.nombre : 'Meta global del mes';
+  if (ms && ms.acum) { $('g-venta').textContent = usd(vta); ($('g-nota') || {}).textContent = 'Ventas Gato de todo el equipo del ' + ms.periodo + ', contra la suma de las metas de cada mes.'; }
   $('g-venta').textContent = usd(vta);
   const per = ms ? ms.periodo : D.periodo_mes;
-  if (per) ($('g-nota') || {}).textContent = 'Ventas Gato de todo el equipo del ' + per + ', en dólares.';
+  if (per && !(ms && ms.acum)) ($('g-nota') || {}).textContent = 'Ventas Gato de todo el equipo del ' + per + ', en dólares.';
   if (!m) { $('sec-global').hidden = true; return; }
   const p = vta / m;
   $('g-pct').textContent = Math.round(p * 100) + '%'; $('g-pct').classList.toggle('ok', p >= 1);
@@ -478,13 +518,79 @@ function drawAdmin() {
   });
 }
 
+function drawMeses(v) {
+  const MP = D.meses_plan || [];
+  const box = $('sec-meses');
+  if (MP.filter((m) => !m.acum).length < 2 || (A && !v && tabA !== 'vend')) { box.hidden = true; return; }
+  box.hidden = false;
+  $('mm-tit').textContent = v ? 'Tus ventas mes a mes' : 'Ventas del equipo mes a mes';
+  const tb = $('mm-body'); tb.replaceChildren();
+  MP.forEach((m) => {
+    const x = v ? ((v.por_mes || []).find((p) => p.k === m.k) || {}) : {venta_usd: m.venta_global_usd, meta_usd: m.meta_global_usd};
+    const p = x.meta_usd ? x.venta_usd / x.meta_usd : null;
+    const tr = el('tr', (m.acum ? 'acum' : '') + (m.k === MS ? ' on' : ''));
+    tr.append(el('td', '', m.acum ? m.nombre : m.nombre + (m.k === MP.filter((q) => !q.acum).slice(-1)[0].k ? ' (en curso)' : '')),
+      el('td', 'n', fmt.format(Math.round(x.venta_usd || 0))), el('td', 'n', x.meta_usd ? fmt.format(x.meta_usd) : '—'),
+      el('td', 'n ' + (p == null ? '' : p >= 1 ? 'pct-ok' : p >= 0.5 ? 'pct-mid' : 'pct-low'), p == null ? '—' : Math.round(p * 100) + '%'));
+    tr.addEventListener('click', () => window.selMes && window.selMes(m.k));
+    tb.append(tr);
+  });
+}
+
+let cLim = 30, cOpen = null;
+function drawClis() {
+  const all = A.clientes || [];
+  const vs = [...new Set(all.map((c) => c.vendedor))].sort((a, b) => a.localeCompare(b, 'es'));
+  const sv = $('c-vend');
+  if (sv.options.length !== vs.length + 1) {
+    sv.replaceChildren(new Option('Todos los vendedores', ''), ...vs.map((n) => new Option(n, n)));
+    sv.onchange = () => { cLim = 30; drawClis(); };
+    $('c-bus').oninput = () => { cLim = 30; drawClis(); };
+    $('c-prem').onchange = () => { cLim = 30; drawClis(); };
+  }
+  const q = $('c-bus').value.trim().toUpperCase(), fv = sv.value, pr = $('c-prem').checked;
+  const list = all.filter((c) => (!fv || c.vendedor === fv) && (!q || c.cliente.includes(q)) && (!pr || c.puntos >= D.minimo));
+  const prem = all.filter((c) => c.puntos >= D.minimo).length;
+  $('c-res').textContent = fmt.format(all.length) + ' clientes con puntos · ' + fmt.format(prem) + ' ya alcanzan premio' + (list.length !== all.length ? ' · mostrando ' + fmt.format(list.length) : '') + '. Toca un cliente para ver lo que compró.';
+  const box = $('c-list'); box.replaceChildren();
+  if (!list.length) { box.append(el('p', 'empty', 'Ningún cliente coincide.')); return; }
+  list.slice(0, cLim).forEach((c) => {
+    const row = el('div', 'crow' + (cOpen === c.cliente ? ' open' : ''));
+    const b = el('button', 'ch'); b.setAttribute('aria-expanded', cOpen === c.cliente);
+    const pts = el('span', 'cp', fmt.format(c.puntos)); pts.append(el('small', '', ' pts'));
+    const alc = c.puntos >= D.minimo;
+    const cc = el('span', 'cc'); cc.append(alc ? el('span', 'ok', '¡Premio! ') : 'Faltan ' + fmt.format(D.minimo - c.puntos) + ' · ', cs(c.compras));
+    b.append(el('span', 'cn', c.cliente), pts, el('span', 'cv', c.vendedor), cc);
+    const det = el('div', 'cdet');
+    const cats = el('div', 'cats');
+    ['DIAMANTE', 'ZAFIRO', 'RUBI'].forEach((k) => { const x = el('div', 'cat'); const sp = el('span'); sp.append(dot(k), CAT[k].n); x.append(sp, el('b', '', fmt.format(c.porcat[k]))); cats.append(x); });
+    det.append(cats);
+    const mbox = el('div', 'meses');
+    c.meses.forEach((m) => {
+      const blk = el('div', 'mes');
+      const hd = el('div', 'mesh'); hd.append(el('b', '', m.m), el('span', '', fmt.format(m.pts) + ' pts · ' + cs(m.t)));
+      const tw = el('div', 'tbl'), t = el('table'), th = el('thead'), tb = el('tbody');
+      th.innerHTML = '<tr><th>Producto</th><th class="n">Unid.</th><th class="n">C$</th><th class="n">Pts</th></tr>';
+      m.d.forEach(([p, cat, u, tt, pp]) => { const tr = el('tr'), td = el('td'); td.append(dot(cat), p); tr.append(td, el('td', 'n', fmt.format(u)), el('td', 'n', fmt.format(Math.round(tt))), el('td', 'n', fmt.format(pp))); tb.append(tr); });
+      t.append(th, tb); tw.append(t); blk.append(hd, tw); mbox.append(blk);
+    });
+    det.append(mbox);
+    b.addEventListener('click', () => { const o = row.classList.toggle('open'); b.setAttribute('aria-expanded', o); cOpen = o ? c.cliente : null; });
+    row.append(b, det); box.append(row);
+  });
+  if (list.length > cLim) { const m = el('button', 'more', 'Ver los ' + fmt.format(list.length)); m.onclick = () => { cLim = 1e9; drawClis(); }; box.append(m); }
+}
+
 function render() {
   const v = V;
+  drawMeses(v);
   $('adm-tabs').hidden = !(A && !v);
   document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tabA));
   $('admin').hidden = !(A && !v && tabA === 'vend');
   $('prod-sec').hidden = !(A && !v && tabA === 'prod');
-  $('sec-global').hidden = !!(A && !v && tabA === 'prod') || !D.meta_global_usd;
+  $('cli-sec').hidden = !(A && !v && tabA === 'cli');
+  if (A && !v && tabA === 'cli') drawClis();
+  $('sec-global').hidden = !!(A && !v && tabA !== 'vend') || !D.meta_global_usd;
   if (A && !v && tabA === 'prod') { cargarProductos().then(drawProd); }
   $('volver').hidden = !(A && v);
   if (A && !v) drawAdmin();
@@ -542,7 +648,7 @@ function drawMeta(v0) {
     return;
   }
   const p = v.venta_usd / v.meta_usd;
-  ($('m-nota') || {}).textContent = 'Ventas Gato del ' + (ms ? ms.periodo : (D.periodo_mes || D.periodo)) + ' en dólares contra tu meta mensual (C$ ' + D.tc + ' por dólar).';
+  ($('m-nota') || {}).textContent = 'Ventas Gato del ' + (ms ? ms.periodo : (D.periodo_mes || D.periodo)) + ' en dólares contra tu meta ' + (ms && ms.acum ? 'de esos meses sumada' : 'mensual') + ' (C$ ' + D.tc + ' por dólar).';
   $('m-pct').textContent = Math.round(p * 100) + '%';
   $('m-pct').classList.toggle('ok', p >= 1);
   $('m-bar').style.width = Math.min(100, p * 100) + '%';
