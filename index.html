@@ -69,6 +69,10 @@ h2{font:700 19px/1.2 var(--display);margin:0 0 12px}
 .crow .cdet{display:none;padding:4px 0 14px}
 .crow.open .cdet{display:block}
 .crow.open{background:transparent}
+.gan td{vertical-align:top}
+.gan td:nth-child(2){font-weight:600;overflow-wrap:break-word;hyphens:auto}
+.gan .prox{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.gan .pz{color:var(--ok);font-weight:700}
 .mm td,.mm th{font-variant-numeric:tabular-nums}
 .mm tr.acum td{font-weight:700;border-top:2px solid var(--brass)}
 .mm tbody tr{cursor:pointer}
@@ -219,6 +223,12 @@ footer{font-size:13px;color:var(--muted);text-align:center}
     <button class="tab" data-tab="prod" aria-selected="false">Productos</button>
   </div>
 
+  <section class="card" id="gan-sec" hidden>
+    <h2>Clientes que ya ganan premio</h2>
+    <p class="pnota" id="gan-res"></p>
+    <div class="tbl"><table class="adm gan"><thead><tr><th>Vendedor</th><th>Cliente ferretero</th><th class="n">Puntos totales</th><th>Qué gana</th></tr></thead><tbody id="gan-body"></tbody></table></div>
+  </section>
+
   <section class="card" id="cli-sec" hidden>
     <h2>Clientes con puntos</h2>
     <p class="pnota" id="c-res"></p>
@@ -343,6 +353,17 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 let D = null, showAll = false, MS = null;
 const mesSel = () => (D.meses_plan || []).find((m) => m.k === MS) || null;
 const vMes = (o) => { const x = (o.por_mes || []).find((p) => p.k === MS); return x || o; };
+const FIXP = {'CELULAR SAMSUNH GALAXI A27': 'Celular Samsung Galaxy A27', 'TV ROKU 43"': 'TV Roku 43"', 'BONO ALMACEN DE CADENA': 'Bono de almacén de cadena', 'PARLANTE RCA': 'Parlante RCA', 'MICROONDAS MARCA LG': 'Microondas LG'};
+const nomP = (n) => FIXP[n] || (n.charAt(0) + n.slice(1).toLowerCase()).replace(/ marca oster/i, ' Oster').replace(/oster/i, 'Oster');
+function premioDe(pts) {
+  const P = [...(D.premios || [])].sort((a, b) => a.pts - b.pts);
+  const ok = P.filter((p) => p.pts <= pts);
+  if (!ok.length) return null;
+  const top = ok[ok.length - 1].pts;
+  const noms = [...new Set(ok.filter((p) => p.pts === top).map((p) => nomP(p.premio)))];
+  const sig = P.find((p) => p.pts > pts);
+  return {txt: noms.join(' o ') + ' (' + fmt.format(top) + ')', sig: sig ? {nom: nomP(sig.premio), falta: sig.pts - pts} : null};
+}
 const mesCorto = (k) => { const [y, m] = k.split('-').map(Number); return ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][m - 1] + ' ' + y; };
 
 fetch('data.json?v=' + Date.now(), {cache: 'no-store'})
@@ -540,6 +561,15 @@ function drawMeses(v) {
 let cLim = 30, cOpen = null;
 function drawClis() {
   const all = A.clientes || [];
+  const gan = all.filter((c) => c.puntos >= D.minimo);
+  $('gan-res').textContent = fmt.format(gan.length) + ' clientes con ' + fmt.format(D.minimo) + ' puntos o más, acumulados del ' + D.periodo + '. Puede escoger el premio que dice o cualquiera de menos puntos.';
+  const gb = $('gan-body'); gb.replaceChildren();
+  gan.forEach((c) => {
+    const pz = premioDe(c.puntos), tr = el('tr'), td = el('td');
+    td.append(el('span', 'pz', pz.txt)); if (pz.sig) td.append(el('span', 'prox', 'Siguiente: ' + pz.sig.nom + ', le faltan ' + fmt.format(pz.sig.falta)));
+    tr.append(el('td', '', c.vendedor), el('td', '', c.cliente), el('td', 'n', fmt.format(c.puntos)), td);
+    gb.append(tr);
+  });
   const vs = [...new Set(all.map((c) => c.vendedor))].sort((a, b) => a.localeCompare(b, 'es'));
   const sv = $('c-vend');
   if (sv.options.length !== vs.length + 1) {
@@ -559,7 +589,7 @@ function drawClis() {
     const b = el('button', 'ch'); b.setAttribute('aria-expanded', cOpen === c.cliente);
     const pts = el('span', 'cp', fmt.format(c.puntos)); pts.append(el('small', '', ' pts'));
     const alc = c.puntos >= D.minimo;
-    const cc = el('span', 'cc'); cc.append(alc ? el('span', 'ok', '¡Premio! ') : 'Faltan ' + fmt.format(D.minimo - c.puntos) + ' · ', cs(c.compras));
+    const cc = el('span', 'cc'); cc.append(alc ? el('span', 'ok', 'Gana: ' + premioDe(c.puntos).txt + ' · ') : 'Faltan ' + fmt.format(D.minimo - c.puntos) + ' · ', cs(c.compras));
     b.append(el('span', 'cn', c.cliente), pts, el('span', 'cv', c.vendedor), cc);
     const det = el('div', 'cdet');
     const cats = el('div', 'cats');
@@ -589,6 +619,7 @@ function render() {
   $('admin').hidden = !(A && !v && tabA === 'vend');
   $('prod-sec').hidden = !(A && !v && tabA === 'prod');
   $('cli-sec').hidden = !(A && !v && tabA === 'cli');
+  $('gan-sec').hidden = !(A && !v && tabA === 'cli');
   if (A && !v && tabA === 'cli') drawClis();
   $('sec-global').hidden = !!(A && !v && tabA !== 'vend') || !D.meta_global_usd;
   if (A && !v && tabA === 'prod') { cargarProductos().then(drawProd); }
@@ -616,7 +647,7 @@ function render() {
     const bar = el('div', 'bar');
     ['DIAMANTE', 'ZAFIRO', 'RUBI'].forEach((k) => { const i = el('i'); i.style.width = Math.min(100, (c.porcat[k] / D.minimo) * 100) + '%'; i.style.background = CAT[k].c; bar.append(i); });
     const falta = Math.max(0, D.minimo - c.puntos);
-    const meta = el('div', 'meta'); meta.append(el('span', '', fmt.format(c.unidades) + ' unidades · ' + cs(c.compras)), el('span', '', falta ? 'Faltan ' + fmt.format(falta) : '¡Ya alcanza premio!'));
+    const meta = el('div', 'meta'); meta.append(el('span', '', fmt.format(c.unidades) + ' unidades · ' + cs(c.compras)), el('span', '', falta ? 'Faltan ' + fmt.format(falta) : 'Gana: ' + premioDe(c.puntos).txt));
     b.append(el('span', 'name', c.cliente), p, bar, meta);
     const det = el('div', 'det');
     const cats = el('div', 'cats');
