@@ -177,6 +177,11 @@ th{font-size:12px;color:var(--muted);font-weight:600}
 .sin .mesh b,.crow .mesh b{font:700 15px var(--display);text-transform:capitalize}
 .sin .mesh span,.crow .mesh span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .sin .mes td,.crow .mes td{font-size:13px}
+.pdfbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pbtn{font:700 14px var(--display);padding:9px 14px;border-radius:10px;border:1px solid var(--brass);background:var(--brass-soft);color:var(--brass);cursor:pointer}
+.pbtn:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.pbtn:disabled{opacity:.6;cursor:wait}
+.pmsg{font-size:13px;color:var(--muted)}
 .more{all:unset;cursor:pointer;color:var(--brass);font-weight:600;font-size:14px;margin-top:10px}
 .empty{color:var(--muted);text-align:center;padding:28px 12px}
 .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:12px}
@@ -193,6 +198,12 @@ footer{font-size:13px;color:var(--muted);text-align:center}
     <button class="volver" id="volver" hidden>← Todos los vendedores</button>
     <p class="quien" id="quien" hidden></p>
   </header>
+
+  <div class="pdfbar" id="pdfbar" hidden>
+    <button class="pbtn" id="pdf-dl" type="button">Guardar PDF</button>
+    <button class="pbtn" id="pdf-sh" type="button" hidden>Enviar PDF</button>
+    <span class="pmsg" id="pdf-msg" role="status"></span>
+  </div>
 
   <div class="mesbar" id="mesbar" hidden>
     <label for="sel-mes">Ventas de</label>
@@ -395,6 +406,9 @@ function init() {
     $('mesbar').hidden = solo.length < 2;
     window.selMes = (k) => { MS = k; sel.value = k; drawGlobal(); render(); };
   }
+  $('pdf-dl').addEventListener('click', () => hacerPdf(false));
+  $('pdf-sh').addEventListener('click', () => hacerPdf(true));
+  try { $('pdf-sh').hidden = !(navigator.canShare && navigator.canShare({files: [new File(['x'], 'x.pdf', {type: 'application/pdf'})]})); } catch (e) {}
   drawGlobal();
   window.addEventListener('hashchange', () => { abrirEnlace(); });
   $('volver').addEventListener('click', () => { V = null; render(); window.scrollTo(0, 0); });
@@ -611,6 +625,108 @@ function drawClis() {
   if (list.length > cLim) { const m = el('button', 'more', 'Ver los ' + fmt.format(list.length)); m.onclick = () => { cLim = 1e9; drawClis(); }; box.append(m); }
 }
 
+// ---------- PDF (guardar o enviar) ----------
+let jsPdfListo = null;
+function cargarJsPdf() {
+  if (window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API.autoTable) return Promise.resolve();
+  if (jsPdfListo) return jsPdfListo;
+  const s1 = (src) => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
+  jsPdfListo = s1('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
+    .then(() => s1('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'))
+    .catch((e) => { jsPdfListo = null; throw e; });
+  return jsPdfListo;
+}
+const n0 = (x) => fmt.format(Math.round(x || 0));
+const pctTxt = (v, m) => m ? Math.round(v / m * 100) + '%' : '—';
+function armarPdf() {
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF({unit: 'pt', format: 'letter'});
+  const W = doc.internal.pageSize.getWidth();
+  const ms = mesSel();
+  let y = 46;
+  const titulo = (t, sub) => {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(168, 111, 18); doc.text('PLAN DE PUNTOS GATO CENTROAMÉRICA', 40, y); y += 20;
+    doc.setFontSize(18); doc.setTextColor(31, 35, 40); doc.text(t, 40, y); y += 16;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(100, 106, 115);
+    doc.splitTextToSize(sub, W - 80).forEach((l) => { doc.text(l, 40, y); y += 12; }); y += 6;
+  };
+  const sec = (t) => { if (y > 700) { doc.addPage(); y = 46; } doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(31, 35, 40); doc.text(t, 40, y); y += 6; };
+  const tabla = (head, body, opts) => {
+    doc.autoTable(Object.assign({head: [head], body, startY: y, margin: {left: 40, right: 40}, theme: 'grid',
+      styles: {font: 'helvetica', fontSize: 8.5, cellPadding: 4, lineColor: [225, 221, 211], lineWidth: 0.5, textColor: [31, 35, 40]},
+      headStyles: {fillColor: [138, 90, 11], textColor: 255, fontStyle: 'bold'}, alternateRowStyles: {fillColor: [250, 248, 243]}}, opts || {}));
+    y = doc.lastAutoTable.finalY + 22;
+  };
+  const per = 'Puntos acumulados del ' + D.periodo + '.';
+  let nombre;
+  if (V) {
+    const v = V, x = vMes(v);
+    nombre = 'Puntos Gato - ' + v.nombre;
+    titulo(v.nombre, per + (ms ? ' Ventas: ' + ms.nombre + ' (' + ms.periodo + ').' : ''));
+    sec('Meta' + (ms ? ' · ' + ms.nombre : ''));
+    tabla(['Vendido US$', 'Meta US$', '% de meta', 'Productos distintos'], [[n0(x.venta_usd), x.meta_usd ? n0(x.meta_usd) : '—', pctTxt(x.venta_usd, x.meta_usd), n0(x.skus)]]);
+    if ((v.por_mes || []).length > 1) {
+      sec('Ventas mes a mes');
+      tabla(['Mes', 'Vendido US$', 'Meta US$', '%'], (D.meses_plan || []).map((m) => { const q = v.por_mes.find((p) => p.k === m.k) || {}; return [m.nombre, n0(q.venta_usd), q.meta_usd ? n0(q.meta_usd) : '—', pctTxt(q.venta_usd, q.meta_usd)]; }),
+        {columnStyles: {1: {halign: 'right'}, 2: {halign: 'right'}, 3: {halign: 'right'}}});
+    }
+    sec('Clientes en el plan (' + v.clientes.length + ')');
+    tabla(['Cliente', 'Puntos', 'Compras C$', 'Qué gana / le falta'], v.clientes.map((c) => { const pz = premioDe(c.puntos); return [c.cliente, n0(c.puntos), n0(c.compras), pz ? pz.txt : 'Faltan ' + n0(D.minimo - c.puntos)]; }),
+      {columnStyles: {1: {halign: 'right'}, 2: {halign: 'right'}}});
+    const sinG = v.sin_compra.filter((s0) => s0.gato).sort((a, b) => b.gato.cs - a.gato.cs);
+    if (sinG.length) {
+      sec('Clientes activos que no han comprado Gato este mes (ya compraban)');
+      tabla(['Cliente', 'Última compra', 'Última compra Gato', 'Total Gato C$'], sinG.map((s0) => [s0.cliente, s0.ult, (s0.gato.meses[0] || {}).m || '—', n0(s0.gato.cs)]), {columnStyles: {3: {halign: 'right'}}});
+    }
+  } else if (A && tabA === 'cli') {
+    nombre = 'Puntos Gato - Clientes y premios';
+    const all = A.clientes || [], gan = all.filter((c) => c.puntos >= D.minimo);
+    titulo('Clientes y premios', per + ' Premio desde ' + n0(D.minimo) + ' puntos; el cliente puede escoger el premio indicado o cualquiera de menos puntos.');
+    sec('Clientes que ya ganan premio (' + gan.length + ')');
+    tabla(['Vendedor', 'Cliente ferretero', 'Puntos totales', 'Qué gana', 'Siguiente premio'], gan.map((c) => { const pz = premioDe(c.puntos); return [c.vendedor, c.cliente, n0(c.puntos), pz.txt, pz.sig ? pz.sig.nom + ' (faltan ' + n0(pz.sig.falta) + ')' : '—']; }),
+      {columnStyles: {2: {halign: 'right'}}});
+    sec('Todos los clientes con puntos (' + all.length + ')');
+    tabla(['Vendedor', 'Cliente', 'Puntos', 'Diamante', 'Zafiro', 'Rubí', 'Compras C$'], all.map((c) => [c.vendedor, c.cliente, n0(c.puntos), n0(c.porcat.DIAMANTE), n0(c.porcat.ZAFIRO), n0(c.porcat.RUBI), n0(c.compras)]),
+      {columnStyles: {2: {halign: 'right'}, 3: {halign: 'right'}, 4: {halign: 'right'}, 5: {halign: 'right'}, 6: {halign: 'right'}}});
+  } else {
+    nombre = 'Puntos Gato - Vendedores ' + (ms ? ms.nombre : '');
+    titulo('Vendedores' + (ms ? ' · ' + ms.nombre : ''), (ms ? 'Ventas Gato del ' + ms.periodo + '. ' : '') + per);
+    const mg = ms ? ms.meta_global_usd : D.meta_global_usd, vg = ms ? ms.venta_global_usd : D.venta_global_usd;
+    sec('Meta global');
+    tabla(['Vendido US$', 'Meta US$', '%', 'Falta US$'], [[n0(vg), n0(mg), pctTxt(vg, mg), n0(Math.max(0, mg - vg))]]);
+    if ((D.meses_plan || []).filter((m) => !m.acum).length > 1) {
+      sec('Equipo mes a mes');
+      tabla(['Mes', 'Vendido US$', 'Meta US$', '%'], D.meses_plan.map((m) => [m.nombre, n0(m.venta_global_usd), n0(m.meta_global_usd), pctTxt(m.venta_global_usd, m.meta_global_usd)]),
+        {columnStyles: {1: {halign: 'right'}, 2: {halign: 'right'}, 3: {halign: 'right'}}});
+    }
+    sec('Vendedores');
+    const rows = A.vendedores.map((r) => ({r, x: vMes(r)})).sort((a, b) => ((b.x.meta_usd ? b.x.venta_usd / b.x.meta_usd : -1) - (a.x.meta_usd ? a.x.venta_usd / a.x.meta_usd : -1)));
+    tabla(['Vendedor', 'Ventas US$', 'Meta US$', '%', 'Puntos', 'Clientes', 'Con premio'], rows.map(({r, x}) => [r.nombre, n0(x.venta_usd), x.meta_usd ? n0(x.meta_usd) : '—', pctTxt(x.venta_usd, x.meta_usd), n0(r.puntos), r.compraron + '/' + r.cartera, n0(r.premio)]),
+      {columnStyles: {1: {halign: 'right'}, 2: {halign: 'right'}, 3: {halign: 'right'}, 4: {halign: 'right'}, 5: {halign: 'right'}, 6: {halign: 'right'}}});
+  }
+  const pags = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pags; i++) {
+    doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(140, 140, 140);
+    doc.text('Actualizado: ' + D.generado + '   ·   Página ' + i + ' de ' + pags, 40, doc.internal.pageSize.getHeight() - 24);
+  }
+  return {doc, archivo: nombre.replace(/[\\/:*?"<>|]+/g, '').trim() + '.pdf'};
+}
+async function hacerPdf(enviar) {
+  const msg = $('pdf-msg'), bs = [$('pdf-dl'), $('pdf-sh')];
+  bs.forEach((b) => { b.disabled = true; }); msg.textContent = 'Preparando PDF…';
+  try {
+    await cargarJsPdf();
+    const {doc, archivo} = armarPdf();
+    if (enviar) {
+      const f = new File([doc.output('blob')], archivo, {type: 'application/pdf'});
+      if (navigator.canShare && navigator.canShare({files: [f]})) {
+        try { await navigator.share({files: [f], title: archivo}); msg.textContent = ''; }
+        catch (e) { msg.textContent = e && e.name === 'AbortError' ? '' : 'No se pudo enviar. Usa «Guardar PDF».'; }
+      } else { doc.save(archivo); msg.textContent = 'Este navegador no permite enviar; el PDF se descargó.'; }
+    } else { doc.save(archivo); msg.textContent = 'PDF descargado: ' + archivo; }
+  } catch (e) { msg.textContent = 'No se pudo crear el PDF. Revisa tu conexión e intenta de nuevo.'; }
+  bs.forEach((b) => { b.disabled = false; });
+}
 function render() {
   const v = V;
   drawMeses(v);
@@ -624,6 +740,7 @@ function render() {
   $('sec-global').hidden = !!(A && !v && tabA !== 'vend') || !D.meta_global_usd;
   if (A && !v && tabA === 'prod') { cargarProductos().then(drawProd); }
   $('volver').hidden = !(A && v);
+  $('pdfbar').hidden = !(A || v);
   if (A && !v) drawAdmin();
   $('aviso').hidden = !!v || !!A;
   $('quien').hidden = !v;
